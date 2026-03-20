@@ -1,0 +1,54 @@
+# QuestAI V2 — Pipeline Configuration
+# Feature flags allow incremental V2 rollout.
+
+providers:
+  llm: openai
+  embedding: openai
+  reranker: null           # null | cross_encoder
+
+models:
+  llm_default: gpt-4o-mini
+  llm_quality: gpt-4o
+  llm_fast: gpt-4o-mini
+  embedding: text-embedding-3-small
+  reranker: cross-encoder/ms-marco-MiniLM-L-6-v2
+
+retrieval:
+  top_k: 8
+  rrf_k: 60
+  min_rerank_score: 0.4
+  bm25_weight: 0.4
+
+validators:
+  grounding:
+    enabled: false
+    min_grounding_score: 0.5
+  format:
+    enabled: true
+
+confidence:
+  thresholds:
+    high: 0.75
+    medium: 0.45
+    low: 0.20
+  signals:
+    retrieval_strength:
+      weight: 0.30
+    source_agreement:
+      weight: 0.25
+    llm_self_eval:
+      weight: 0.25
+    grounding:
+      weight: 0.20
+
+ingestion:
+  chunk_size: 400
+  chunk_overlap: 40
+
+feature_flags:
+  require_document_approval: true
+  semantic_cache: false        # enable after canonical_answers table is populated
+  rejection_memory: false      # enable after a few rejections are logged
+  contradiction_check: false   # V3
+  bm25_retrieval: false        # enable after knowledge_chunks table has data
+  sse_streaming: true

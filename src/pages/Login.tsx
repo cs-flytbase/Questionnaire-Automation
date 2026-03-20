@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { useAuth } from "@/hooks/useAuth";
+import { useAuth, IS_MOCK } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -10,10 +10,10 @@ import { Brain, Loader2 } from "lucide-react";
 export default function Login() {
   const { login } = useAuth();
   const navigate = useNavigate();
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [error, setError] = useState("");
-  const [loading, setLoading] = useState(false);
+  const [email, setEmail]       = useState(IS_MOCK ? "admin@questai.dev" : "");
+  const [password, setPassword] = useState(IS_MOCK ? "admin123" : "");
+  const [error, setError]       = useState("");
+  const [loading, setLoading]   = useState(false);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -34,7 +34,7 @@ export default function Login() {
             <Brain className="h-6 w-6 text-white" />
           </div>
           <h1 className="text-2xl font-bold tracking-tight">QuestAI</h1>
-          <p className="text-muted-foreground text-sm">Knowledge Hub & Questionnaire Workspace</p>
+          <p className="text-muted-foreground text-sm">Knowledge Hub &amp; Questionnaire Workspace</p>
         </div>
 
         <Card>
@@ -80,9 +80,19 @@ export default function Login() {
           </CardContent>
         </Card>
 
-        <p className="text-center text-xs text-muted-foreground mt-4">
-          Contact your administrator to create an account.
-        </p>
+        {IS_MOCK && (
+          <div className="mt-4 rounded-lg border border-blue-200 bg-blue-50 p-3 text-xs text-blue-700 space-y-1">
+            <p className="font-semibold">Demo mode — no backend required</p>
+            <p><span className="font-medium">Admin:</span> admin@questai.dev / admin123</p>
+            <p><span className="font-medium">Reviewer:</span> reviewer@questai.dev / review123</p>
+          </div>
+        )}
+
+        {!IS_MOCK && (
+          <p className="text-center text-xs text-muted-foreground mt-4">
+            Contact your administrator to create an account.
+          </p>
+        )}
       </div>
     </div>
   );

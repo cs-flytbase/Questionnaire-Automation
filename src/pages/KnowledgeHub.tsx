@@ -1,7 +1,6 @@
-import { useEffect, useState } from "react";
-import { supabase } from "@/lib/supabase";
+import { useState } from "react";
+import { MOCK_DOCUMENTS, MOCK_KB_ENTRIES } from "@/lib/mock-data";
 import { useAuth } from "@/hooks/useAuth";
-import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -11,57 +10,23 @@ import {
   Dialog, DialogContent, DialogHeader, DialogTitle,
   DialogFooter, DialogTrigger,
 } from "@/components/ui/dialog";
-import { Loader2, Plus, Trash2, Pencil, BookOpen, FileText } from "lucide-react";
+import { Plus, Trash2, Pencil, BookOpen, FileText, Loader2 } from "lucide-react";
 import type { Document, KbEntry } from "@/types";
 
 export default function KnowledgeHub() {
   const { user } = useAuth();
-  const { toast } = useToast();
 
   const [tab, setTab] = useState<"documents" | "entries">("documents");
-  const [docs, setDocs] = useState<Document[]>([]);
-  const [entries, setEntries] = useState<KbEntry[]>([]);
-  const [loading, setLoading] = useState(true);
-
-  // New entry dialog state
+  const [docs, setDocs] = useState<Document[]>(MOCK_DOCUMENTS);
+  const [entries, setEntries] = useState<KbEntry[]>(MOCK_KB_ENTRIES.filter((e) => e.is_active));
   const [entryDialog, setEntryDialog] = useState(false);
   const [editingEntry, setEditingEntry] = useState<KbEntry | null>(null);
   const [entryForm, setEntryForm] = useState({ question: "", answer: "", source_label: "Manual entry" });
   const [saving, setSaving] = useState(false);
 
-  async function fetchDocs() {
-    const { data, error } = await supabase
-      .from("documents")
-      .select("id, title, file_type, trust_tier, status, is_synced, synced_at, created_at")
-      .order("created_at", { ascending: false });
-    if (!error) setDocs((data as Document[]) ?? []);
-  }
-
-  async function fetchEntries() {
-    const { data, error } = await supabase
-      .from("kb_entries")
-      .select("id, question, answer, source_label, trust_tier, is_active, created_at, updated_at")
-      .eq("is_active", true)
-      .order("created_at", { ascending: false });
-    if (!error) setEntries((data as KbEntry[]) ?? []);
-  }
-
-  async function fetchAll() {
-    setLoading(true);
-    await Promise.all([fetchDocs(), fetchEntries()]);
-    setLoading(false);
-  }
-
-  useEffect(() => { fetchAll(); }, []);
-
-  async function toggleSync(docId: string, current: boolean) {
-    const { error } = await supabase
-      .from("documents")
-      .update({ is_synced: !current, synced_at: new Date().toISOString(), synced_by: user?.id })
-      .eq("id", docId);
-    if (error) { toast({ title: "Error", description: error.message, variant: "destructive" }); return; }
-    setDocs((prev) => prev.map((d) => d.id === docId ? { ...d, is_synced: !current } : d));
-    toast({ title: current ? "Document excluded from retrieval" : "Document synced to retrieval" });
+  function toggleSync(docId: string, current: boolean) {
+    setDocs((prev) => prev.map((d) => d.id === docId
+      ? { ...d, is_synced: !current, synced_at: new Date().toISOString() } : d));
   }
 
   function openNewEntry() {
@@ -80,33 +45,21 @@ export default function KnowledgeHub() {
     e.preventDefault();
     if (!entryForm.question.trim() || !entryForm.answer.trim()) return;
     setSaving(true);
-
+    await new Promise((r) => setTimeout(r, 400)); // simulate save
     if (editingEntry) {
-      const { error } = await supabase
-        .from("kb_entries")
-        .update({ ...entryForm, updated_by: user?.id, updated_at: new Date().toISOString() })
-        .eq("id", editingEntry.id);
-      if (error) { toast({ title: "Error", description: error.message, variant: "destructive" }); }
-      else toast({ title: "Entry updated" });
+      setEntries((prev) => prev.map((en) => en.id === editingEntry.id
+        ? { ...en, ...entryForm, updated_at: new Date().toISOString() } : en));
     } else {
-      const { error } = await supabase
-        .from("kb_entries")
-        .insert({ ...entryForm, created_by: user?.id, trust_tier: 1 });
-      if (error) { toast({ title: "Error", description: error.message, variant: "destructive" }); }
-      else toast({ title: "Entry created" });
+      const ne: KbEntry = {
+        id: `k${Date.now()}`, ...entryForm, trust_tier: 1, is_active: true,
+        created_at: new Date().toISOString(), updated_at: new Date().toISOString(),
+      };
+      setEntries((prev) => [ne, ...prev]);
     }
-    setSaving(false);
-    setEntryDialog(false);
-    fetchEntries();
+    setSaving(false); setEntryDialog(false);
   }
 
-  async function deleteEntry(entryId: string) {
-    const { error } = await supabase
-      .from("kb_entries")
-      .update({ is_active: false })
-      .eq("id", entryId);
-    if (error) { toast({ title: "Error", description: error.message, variant: "destructive" }); return; }
-    toast({ title: "Entry deleted" });
+  function deleteEntry(entryId: string) {
     setEntries((prev) => prev.filter((e) => e.id !== entryId));
   }
 
@@ -145,11 +98,7 @@ export default function KnowledgeHub() {
         ))}
       </div>
 
-      {loading ? (
-        <div className="flex justify-center py-16">
-          <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
-        </div>
-      ) : tab === "documents" ? (
+      {tab === "documents" ? (
         /* ── Documents table ── */
         docs.length === 0 ? (
           <p className="text-center py-16 text-muted-foreground">No documents ingested yet.</p>

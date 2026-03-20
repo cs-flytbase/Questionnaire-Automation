@@ -7,6 +7,7 @@ import Questionnaires from "@/pages/Questionnaires";
 import ReviewAnswers from "@/pages/ReviewAnswers";
 import KnowledgeHub from "@/pages/KnowledgeHub";
 import KnowledgeGaps from "@/pages/KnowledgeGaps";
+import GapsDashboard from "@/pages/GapsDashboard";
 
 function ProtectedRoute({ children, adminOnly = false }: { children: React.ReactNode; adminOnly?: boolean }) {
   const { user, loading } = useAuth();
@@ -42,6 +43,7 @@ function AppRoutes() {
           }
         />
         <Route path="knowledge-gaps" element={<KnowledgeGaps />} />
+        <Route path="gaps" element={<GapsDashboard />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

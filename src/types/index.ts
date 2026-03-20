@@ -69,6 +69,7 @@ export interface Answer {
   missing_knowledge: string | null;
   version: number;
   sources: AnswerSource[];
+  signal_breakdown?: Record<string, number>;
 }
 
 export interface PresenceUser {
